@@ -1,4 +1,6 @@
 """Pydantic models for extraction results. (Block 3)"""
+from typing import Literal
+
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -30,3 +32,19 @@ class Extraction(BaseModel):
                                                                     "days/months/years. Not included: cure periods "
                                                                     "for breach, force majeure notice, "
                                                                     "general termination for convenience")
+
+
+class FieldResult(BaseModel):
+    # name, found, value, quote, page, level
+    name: str = Field(description="The name of the field that was extracted.")
+    found: bool = Field(description="True if the contract states this term, false otherwise.")
+    value: str | None = Field(description="The value of the field that was extracted.")
+    quote: str | None = Field(description="The quote that was extracted.")
+    page: int | None = Field(description="The page that was extracted.")
+    level: Literal["exact", "normalised"] | None = Field(description="The level that was extracted.")
+
+class ContractResult(BaseModel):
+    # file, model, fields: list[FieldResult]
+    file: str = Field(description="The file that was extracted.")
+    model: str = Field(description="The model that was extracted.")
+    fields: list[FieldResult] = Field(description="The list of fields that were extracted.")

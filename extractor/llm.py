@@ -11,7 +11,7 @@ from extractor.schema import Extraction
 
 _MAX_ATTEMPTS = 4
 _RETRY_PAUSE_SECONDS = 5
-_MODEL = 'gemini-helium'
+MODEL = 'gemini-helium'
 _INSTRUCTIONS = """Extract the fields defined in the response schema from the contract below.
 Each page of the contract starts with a marker such as [Page 3]; the markers are not part of the contract.
 
@@ -53,7 +53,7 @@ def _generate_json(prompt: str) -> str:
     client = _create_client()
     for attempt in range(1, _MAX_ATTEMPTS + 1):
         try:
-            result = client.models.generate_content(model=_MODEL, contents=prompt, config=config)
+            result = client.models.generate_content(model=MODEL, contents=prompt, config=config)
             break  # success: leave the loop
         except errors.ServerError:
             if attempt == _MAX_ATTEMPTS:
