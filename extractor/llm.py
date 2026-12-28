@@ -1,10 +1,23 @@
 """LLM calls. The only module that knows which provider is used. (Blocks 2-3)"""
+import functools
+
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from extractor.schema import Extraction
+
 _MODEL = 'gemini-helium'
-_EXAMPLE_PROMPT = "Give me the following information out of the text in plain text: parties, governing law, notice period"
+_INSTRUCTIONS = """Extract the fields defined in the response schema from the contract below.
+Each page of the contract starts with a marker such as [Page 3]; the markers are not part of the contract.
+
+Rules:
+- Use only what the contract states. Do not guess and do not use outside knowledge.
+- If the contract does not state a term, set found to false and set value and quote to null.
+- If found is true, quote must be copied word for word from one continuous passage of the contract:
+  no omissions, no ellipses, no corrected typos, and no page markers.
+- Keep value short: just the answer, without explanation."""
+
 
 def format_pages(pages: list[str]) -> str:
     """Join pages into one string, each page marked with its number."""
@@ -13,14 +26,27 @@ def format_pages(pages: list[str]) -> str:
         parts.append(f"[Page {number}]\n{text}")
     return "\n\n".join(parts)
 
-
-def complete(prompt: str, temperature: float | None = None) -> str:
-    """Send one prompt to the model and return its text answer."""
+@functools.cache
+def _create_client() -> genai.Client:
+    """Send one prompt to the model and return its client."""
     load_dotenv()
-    client = genai.Client()
-    config = None
-    if temperature is not None:
-        config = types.GenerateContentConfig(temperature=temperature)
+    return genai.Client()
+
+def build_prompt(pages: list[str]) -> str:
+    """Return the full extraction prompt: instructions plus the marked pages."""
+    return f"{_INSTRUCTIONS}\n\n{format_pages(pages)}"
+
+def extract(pages: list[str]) -> Extraction:
+    """Extract the three fields from a contract and return them validated."""
+    built_prompt = build_prompt(pages)
+    json_answer = _generate_json(built_prompt)
+    return Extraction.model_validate_json(json_answer)
+
+def _generate_json(prompt: str) -> str:
+    """Send the prompt and return the raw JSON text."""
+    config = types.GenerateContentConfig(response_mime_type="application/json",
+                                         response_json_schema=Extraction.model_json_schema())
+    client = _create_client()
     result = client.models.generate_content(model=_MODEL, contents=prompt, config=config)
     if result.text is None:
         raise RuntimeError("Model returned no text")
