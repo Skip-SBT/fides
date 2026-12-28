@@ -2,4 +2,4 @@ pypdf
 pydantic
 python-dotenv
 pytest
-# provider SDK: added once the provider is chosen
+google-genai
