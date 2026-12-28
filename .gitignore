@@ -1,0 +1,14 @@
+# Secrets
+.env
+
+# Test data (public contracts, but never committed)
+data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# IDE
+.idea/
